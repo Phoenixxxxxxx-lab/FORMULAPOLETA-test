@@ -92,6 +92,10 @@ h1 em { font-style: normal; color: transparent; background: linear-gradient(100d
 .card h3 { margin: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.25; }
 .card p { margin: 0; font-size: .82rem; line-height: 1.55; color: rgba(255,255,255,.8); }
 
+.staff { display: flex; justify-content: center; margin-top: 26px; }
+.staff a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font-size: .78rem; color: var(--ink2); text-decoration: none; border: 1px solid var(--edge); background: rgba(255,255,255,.04); transition: color .25s, border-color .25s, background .25s; }
+.staff a::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 8px rgba(var(--rgb),.7); }
+.staff a:hover, .staff a:focus-visible { color: var(--ink); border-color: rgba(var(--rgb),.55); background: rgba(var(--rgb),.08); outline: none; }
 footer { max-width: 1240px; margin: 0 auto; padding: 22px max(24px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: .74rem; line-height: 1.5; color: var(--ink3); }
 footer span:last-child { user-select: all; }
@@ -134,6 +138,7 @@ footer span:last-child { user-select: all; }
       <p>Главное направление: свойства воздуха, уравнения потока, аэродинамика крыла и самолёта, трёхмерная модель DA&nbsp;40&nbsp;NG.</p>
     </a>
   </div>
+  <div class="staff fade" style="--d:2.1s"><a href="https://formula-poleta.ru/meteo/">Вы администратор или тестировщик? Войти по паролю</a></div>
 </main>
 <footer>
   <span>© 2026 М.&nbsp;Д.&nbsp;Назаркин. «Формула полёта» – инициативная разработка авторов.</span>
