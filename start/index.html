@@ -206,10 +206,10 @@ const num = (v, d = 1) => v.toFixed(d).replace('.', ',').replace('-', '−');
 
 /* ── кадры из Blender: файлы держим сжатыми, раскрываем только соседей текущего кадра ── */
 class Frames {
-  constructor(cv, name) { this.cv = cv; this.n = SEQ[name][DIR]; this.name = name; this.g = cv.getContext('2d'); this.blob = Array(this.n); this.bm = new Map(); this.busy = new Set(); this.want = 0; this.shown = -1; this.on = false; this.q = []; }
+  constructor(cv, name) { this.cv = cv; this.n = SEQ[name][DIR]; this.name = name; this.g = cv.getContext('2d'); this.blob = Array(this.n); this.bm = new Map(); this.busy = new Set(); this.want = 0; this.shown = -1; this.on = false; this.end = 0; this.q = []; }
   start() { if (this.on) return; this.on = true; const s = new Set(), q = []; const add = i => { if (i < this.n && !s.has(i)) { s.add(i); q.push(i); } }; add(Math.round(this.want)); for (const st of [12, 4, 2, 1]) for (let i = 0; i < this.n; i += st) add(i); add(this.n - 1); this.q = q; for (let i = 0; i < 6; i++) this.pump(); }
   async pump() { while (this.q.length) { let b = 0; if (this.q.length < this.n * .6) { let bd = 1e9; this.q.forEach((v, i) => { const d = Math.abs(v - this.want); if (d < bd) { bd = d; b = i; } }); } const i = this.q.splice(b, 1)[0];
-    try { const r = await fetch(`f/${DIR}/${this.name}/${String(i).padStart(3, '0')}.webp`); if (r.ok) { this.blob[i] = await r.blob(); this.near(); } } catch (e) {} } }
+    try { const r = await fetch(`f/${DIR}/${this.name}/${String(i).padStart(3, '0')}.webp`); if (r.ok) { this.blob[i] = await r.blob(); this.near(); } } catch (e) {} } if (++this.end === 6 && this.next) this.next(); }
   near() { const c = Math.round(this.want), R = SMALL ? 4 : 6; for (const k of [...this.bm.keys()]) if (Math.abs(k - c) > R + 3 && k !== this.shown) { this.bm.get(k).close(); this.bm.delete(k); }
     let best = -1; for (let d = 0; d < this.n; d++) { if (this.blob[c - d]) { best = c - d; break; } if (this.blob[c + d]) { best = c + d; break; } }
     if (best >= 0) this.dec(best); for (let d = 1; d <= R; d++) { this.dec(c + d); this.dec(c - d); } }
@@ -314,6 +314,9 @@ addEventListener('scroll', () => { const y = scrollY, h = y > VH * .6 && y > ly;
 const geo = () => { VW = document.documentElement.clientWidth; VH = $('#s1 .st').clientHeight; Object.values(F).forEach(f => size(f.cv)); foil.geo(); nav.geo(); wake(); };
 let gw = 0; addEventListener('resize', () => { if (SMALL && innerWidth === gw) return; gw = innerWidth; geo(); }); document.addEventListener('visibilitychange', wake);
 geo(); document.fonts && document.fonts.ready.then(wake);
+/* следующие сцены грузятся заранее, по очереди: к быстрой прокрутке всё уже готово */
+const rest = () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); nav.load(); };
+if (!(navigator.connection && navigator.connection.saveData)) { F.reveal.next = () => { rest(); F.cabin.start(); if (F.cabin.end === 6) F.explode.start(); }; F.cabin.next = () => F.explode.start(); }
 window.__fp = { F, secs };
 })();
 
