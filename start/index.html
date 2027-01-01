@@ -62,7 +62,7 @@ svg.f { height: auto; display: block; overflow: visible; max-width: 100%; } svg.
 
 #s1 { height: calc(480 * var(--vh)); }
 .title { position: absolute; z-index: 0; left: 0; right: 0; top: calc(24.5 * var(--vh)); text-align: center; font-size: min(9.2vw, calc(25 * var(--vh))); font-weight: 700; letter-spacing: -.055em; line-height: .98; white-space: nowrap; }
-.title span { display: inline-block; background: linear-gradient(180deg, #fff 20%, #8d97b5 96%); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .06em .04em .14em; }
+.title span { display: inline-block; background: linear-gradient(180deg, #F8F9FD 20%, #8d97b5 96%); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .06em .04em .14em; }
 #s1 canvas { z-index: 1; } #s1 .cap { z-index: 3; }
 .lead { bottom: calc(6 * var(--vh)); display: flex; align-items: end; justify-content: space-between; gap: 30px; opacity: 1; }
 .lead .p { color: var(--ink); max-width: 36ch; }
@@ -200,16 +200,16 @@ footer { padding: 26px var(--pad) calc(26px + env(safe-area-inset-bottom, 0px));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lp = (a, b, k) => a + (b - a) * k, ss = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); }, out = k => 1 - (1 - k) ** 3;
 if (RM) document.documentElement.classList.add('rm');
-const SMALL = Math.min(innerWidth, innerHeight) < 700, DIR = SMALL ? 'm' : 'd', SEQ = {"reveal": {"d": 100, "m": 50}, "cabin": {"d": 90, "m": 45}, "explode": {"d": 72, "m": 36}};
+const SMALL = Math.min(innerWidth, innerHeight) < 700, DIR = SMALL ? 'm' : 'd', SEQ = {"reveal": 50, "cabin": 45, "explode": 36}, VER = 'bac13723';
 let VW = innerWidth, VH = innerHeight; const port = () => VW < VH * .9;
 const num = (v, d = 1) => v.toFixed(d).replace('.', ',').replace('-', '−');
 
 /* ── кадры из Blender: файлы держим сжатыми, раскрываем только соседей текущего кадра ── */
 class Frames {
-  constructor(cv, name) { this.cv = cv; this.n = SEQ[name][DIR]; this.name = name; this.g = cv.getContext('2d'); this.blob = Array(this.n); this.bm = new Map(); this.busy = new Set(); this.want = 0; this.shown = -1; this.on = false; this.end = 0; this.q = []; }
+  constructor(cv, name) { this.cv = cv; this.n = SEQ[name]; this.name = name; this.g = cv.getContext('2d'); this.blob = Array(this.n); this.bm = new Map(); this.busy = new Set(); this.want = 0; this.shown = -1; this.on = false; this.end = 0; this.q = []; }
   start() { if (this.on) return; this.on = true; const s = new Set(), q = []; const add = i => { if (i < this.n && !s.has(i)) { s.add(i); q.push(i); } }; add(Math.round(this.want)); for (const st of [12, 4, 2, 1]) for (let i = 0; i < this.n; i += st) add(i); add(this.n - 1); this.q = q; for (let i = 0; i < 6; i++) this.pump(); }
   async pump() { while (this.q.length) { let b = 0; if (this.q.length < this.n * .6) { let bd = 1e9; this.q.forEach((v, i) => { const d = Math.abs(v - this.want); if (d < bd) { bd = d; b = i; } }); } const i = this.q.splice(b, 1)[0];
-    try { const r = await fetch(`f/${DIR}/${this.name}/${String(i).padStart(3, '0')}.webp`); if (r.ok) { this.blob[i] = await r.blob(); this.near(); } } catch (e) {} } if (++this.end === 6 && this.next) this.next(); }
+    try { const r = await fetch(`f/m/${this.name}/${String(i).padStart(3, '0')}.webp`); if (r.ok) { this.blob[i] = await r.blob(); this.near(); } } catch (e) {} } if (++this.end === 6 && this.next) this.next(); }
   near() { const c = Math.round(this.want), R = SMALL ? 4 : 6; for (const k of [...this.bm.keys()]) if (Math.abs(k - c) > R + 3 && k !== this.shown) { this.bm.get(k).close(); this.bm.delete(k); }
     let best = -1; for (let d = 0; d < this.n; d++) { if (this.blob[c - d]) { best = c - d; break; } if (this.blob[c + d]) { best = c + d; break; } }
     if (best >= 0) this.dec(best); for (let d = 1; d <= R; d++) { this.dec(c + d); this.dec(c - d); } }
@@ -220,13 +220,54 @@ class Frames {
     g.clearRect(0, 0, W, H); g.drawImage(m, x, y, w, h); this.box = [x / W, y / H, w / W, h / H];
     if (port()) { g.globalCompositeOperation = 'destination-out'; for (const [a, q] of [[y, h * .12], [y + h, -h * .2]]) { const l = g.createLinearGradient(0, a, 0, a + q); l.addColorStop(0, '#000'); l.addColorStop(1, 'transparent'); g.fillStyle = l; g.fillRect(0, Math.min(a, a + q) - 1, W, Math.abs(q) + 2); } g.globalCompositeOperation = 'source-over'; } }
 }
-const F = {}; $$('canvas[data-seq]').forEach(c => { F[c.dataset.seq] = new Frames(c, c.dataset.seq); });
-const size = c => { const k = Math.min(devicePixelRatio || 1, SMALL ? 2 : 1.5), w = Math.round(VW * k), h = Math.round(c.clientHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return k; };
+
+/* ── основной показ: сцена – H.264-видео из одного файла. Кадры раскрывает видеочип, хранит и смешивает видеокарта ──
+   Группы по gop кадров начинаются с ключевого, поэтому любое место открывается сразу. Между соседними кадрами – плавный переход, в покое – чистый кадр. */
+const VS = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}', FS = `precision highp float;varying vec2 v;uniform sampler2D A,B;uniform float m,al,fd;uniform vec4 bx;uniform vec2 sz,ds,hh;
+vec4 px(sampler2D T,vec2 u){vec2 q=clamp(u,.6/sz,1.-.6/sz);vec3 c=pow(texture2D(T,vec2(q.x,q.y*hh.x)).rgb,vec3(1.66667));float a=1.;if(al>.5)a=texture2D(T,vec2(q.x*.5,hh.x+q.y*hh.y)).g;a=clamp((a-.012)*1.03,0.,1.);return vec4(max(c-(1.-a)*vec3(.02353,.03922,.07059),0.),a);}
+void main(){vec2 u=(v-bx.xy)/bx.zw;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.){gl_FragColor=vec4(0.);return;}vec4 c=px(A,u);if(m>.001)c=mix(c,px(B,u),m);if(fd>.5)c*=min(1.,u.y/.12)*min(1.,(1.-u.y)/.2);
+float n=fract(sin(dot(floor(v*ds),vec2(12.9898,78.233)))*43758.5453)-.5;gl_FragColor=vec4(clamp(c.rgb+n*c.a/200.,0.,1.),c.a);}`;
+class Film {
+  constructor(cv, name) { this.cv = cv; this.name = name; this.on = false; this.want = 0; this.dir = 1; this.tx = new Map(); this.free = []; this.pend = new Set(); this.have = 0; this.hot = false; this.CAP = SMALL ? 14 : 16;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.g = null; this.tx.clear(); this.free = []; }); cv.addEventListener('webglcontextrestored', () => { this.key = ''; this.pend.clear(); wake(); }); }
+  fail(e) { if (this.alt) return; this.err = String(e); const c = this.cv.cloneNode(); this.cv.replaceWith(c); this.cv = c; try { this.dec && this.dec.close(); } catch (x) {} this.dec = null; this.alt = new Frames(c, this.name); size(c); if (this.on) this.alt.start(); this.next && this.next(); wake(); }
+  async start() { if (this.on) return; this.on = true; if (this.alt) return this.alt.start(); try {
+    const r = await fetch(`f/${this.name}-${DIR}.bin?${VER}`); if (!r.ok) throw r.status; const rd = r.body.getReader(); let buf = new Uint8Array(0), cap = 0, len = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; if (len + value.length > buf.length) { const b = new Uint8Array(Math.max(cap, (len + value.length) * 2)); b.set(buf.subarray(0, len)); buf = b; } buf.set(value, len); len += value.length;
+      if (!this.h && len > 4) { const hl = new DataView(buf.buffer).getUint32(0, true); if (len >= 4 + hl) { const h = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + hl))); this.off = [4 + hl]; for (const s of h.size) this.off.push(this.off[this.off.length - 1] + s); cap = this.off[h.n]; const c = { codec: h.codec, codedWidth: h.w, codedHeight: h.h, description: Uint8Array.from(atob(h.desc), c => c.charCodeAt(0)), optimizeForLatency: true }; if (!(await VideoDecoder.isConfigSupported(c)).supported) throw 'codec'; this.cfg = c; this.h = h; this.n = h.n; } }
+      if (this.h) { this.buf = buf; let k = this.have; while (k < this.n && this.off[k + 1] <= len) k++; if (k !== this.have) { const was = this.have; this.have = k; if (was <= this.want + this.h.gop * 2) wake(); } } }
+    if (!this.h || this.have < this.n) throw 'обрыв'; wake(); this.next && this.next(); } catch (e) { this.fail(e); } }
+  gl() { if (this.g) return this.g; const g = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); if (!g) { this.fail('webgl'); return null; } if (g.isContextLost()) return null;
+    const P = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]]) { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); g.attachShader(P, o); } g.linkProgram(P); g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(P, 0, 'a'); const l = g.getAttribLocation(P, 'a'); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+    this.u = {}; for (const n of ['A', 'B', 'm', 'al', 'fd', 'bx', 'sz', 'ds', 'hh']) this.u[n] = g.getUniformLocation(P, n); g.uniform1i(this.u.A, 0); g.uniform1i(this.u.B, 1); return this.g = g; }
+  open() { if (this.dec && this.dec.state === 'configured') return this.dec; this.dec = new VideoDecoder({ output: f => this.got(f), error: e => this.fail(e) }); this.dec.configure(this.cfg); return this.dec; }
+  got(f) { const i = f.timestamp, g = this.g; this.pend.delete(i); if (!g || !this.hot || this.tx.has(i) || Math.abs(i - this.want) > this.CAP) { f.close(); return; }
+    let t; if (this.free.length) t = this.free.pop(); else if (this.tx.size < this.CAP) { t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); }
+    else { let far = -1, fd = -1; for (const k of this.tx.keys()) { const d = Math.abs(k - this.want) + ((k - this.want) * this.dir < 0 ? 2 : 0); if (d > fd) { fd = d; far = k; } } t = this.tx.get(far); this.tx.delete(far); }
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, f); f.close(); this.tx.set(i, t); if (Math.abs(i - this.want) < 2) wake(); }
+  feed() { if (this.pend.size) { let near = 1e9; for (const i of this.pend) near = Math.min(near, Math.abs(i - this.want)); if (near > this.CAP && this.dec) { this.dec.reset(); this.dec.configure(this.cfg); this.pend.clear(); } } /* прыжок далеко: старую очередь бросаем */
+    const G = this.h.gop, N = this.have, last = Math.ceil(this.n / G) - 1, c = Math.floor(Math.floor(this.want) / G), c1 = Math.floor(Math.min(this.n - 1, Math.floor(this.want) + 1) / G), L = [c, c1, c + this.dir, c + 2 * this.dir]; const seen = new Set();
+    for (const k of L) { if (k < 0 || k > last || seen.has(k)) continue; seen.add(k); const s = k * G, e = Math.min(this.n, s + G); if (e > N) continue; let miss = false; for (let i = s; i < e; i++) if (!this.tx.has(i) && !this.pend.has(i)) { miss = true; break; } if (!miss) continue;
+      if (k !== c && k !== c1 && this.pend.size > G * 2) break; if (this.pend.size > G * 5) break;
+      const d = this.open(); for (let i = s; i < e; i++) { this.pend.add(i); d.decode(new EncodedVideoChunk({ type: i === s ? 'key' : 'delta', timestamp: i, data: this.buf.subarray(this.off[i], this.off[i + 1]) })); } } }
+  /* сцена ушла далеко: отдаём память видеокарты */
+  cool() { if (!this.hot || this.alt) return; this.hot = false; const g = this.g; if (g) { for (const t of [...this.tx.values(), ...this.free]) g.deleteTexture(t); } this.tx.clear(); this.free = []; this.pend.clear(); this.key = ''; try { this.dec && this.dec.close(); } catch (e) {} this.dec = null; }
+  warm(p) { if (this.alt || !this.h || !this.gl()) return; this.hot = true; this.want = cl(p) * (this.n - 1); this.feed(); }
+  draw(p, fit, calm = 0) { if (this.alt) { this.alt.draw(p, fit); this.box = this.alt.box; return; } if (!this.h) return; const g = this.gl(); if (!g) return; this.hot = true; const w0 = cl(p) * (this.n - 1); if (Math.abs(w0 - this.want) > .01) this.dir = w0 > this.want ? 1 : -1; this.want = w0; this.feed();
+    let lo = Math.floor(w0), m = w0 - lo; m = lp(m, Math.round(m), calm); let A = this.tx.get(lo), B = this.tx.get(Math.min(this.n - 1, lo + 1)); this.miss = !A || !B; if (!A && B) { A = B; m = 0; lo++; } else if (!B) m = 0;
+    if (!A) { let bd = 1e9; for (const k of this.tx.keys()) { const d = Math.abs(k - w0); if (d < bd) { bd = d; lo = k; } } if (bd === 1e9) return; A = this.tx.get(lo); m = 0; } this.shown = lo + m;
+    const W = this.cv.width, H = this.cv.height, vw = this.h.w, vh = this.h.vh, k = Math.max(W / vw, H / vh), s = port() ? W * fit[0] / vw : k, w = vw * s, h = vh * s, x = (W - w) * fit[1], y = port() ? H * fit[2] - h / 2 : (H - h) * .5 + H * (fit[3] || 0); this.box = [x / W, y / H, w / W, h / H];
+    const key = [lo, m.toFixed(3), W, H, x.toFixed(2), y.toFixed(2), w.toFixed(2)].join(); if (key === this.key) return; this.key = key; const u = this.u; g.viewport(0, 0, W, H); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, B || A); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, A);
+    g.uniform1f(u.m, m); g.uniform1f(u.al, this.h.a ? 1 : 0); g.uniform1f(u.fd, port() ? 1 : 0); g.uniform4f(u.bx, ...this.box); g.uniform2f(u.sz, vw, vh); g.uniform2f(u.ds, W, H); g.uniform2f(u.hh, vh / this.h.h, vh / 2 / this.h.h); g.drawArrays(g.TRIANGLES, 0, 3); }
+}
+const GPU = (() => { try { const c = document.createElement('canvas').getContext('webgl'); return !!c && 'VideoDecoder' in window && 'EncodedVideoChunk' in window; } catch (e) { return false; } })();
+const F = {}; $$('canvas[data-seq]').forEach(c => { F[c.dataset.seq] = new (GPU ? Film : Frames)(c, c.dataset.seq); });
+const size = (c, cap) => { const k = Math.min(devicePixelRatio || 1, cap || (SMALL ? 2 : 1.5)), w = Math.round(VW * k), h = Math.round(c.clientHeight * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return k; };
 
 /* ── подписи: вход снизу вверх, выход короче ── */
 const secs = $$('.sc').map(el => ({ el, id: el.id, caps: $$('.cap', el).map(c => ({ c, a: +c.dataset.a, b: +c.dataset.b, rm: c.hasAttribute('data-rm') })), p: -1, t: 0 }));
 function caps(s, p) { for (const o of s.caps) { let k, y; if (RM) { k = o.rm ? 1 : 0; y = 0; } else { const i = o.a < 0 ? 1 : cl((p - o.a) / .055), e = cl((p - o.b) / .04); k = out(i) * (1 - e); y = (1 - out(i)) * 46 - e * e * 40; }
-  if (o.k === k && o.y === y) continue; o.k = k; o.y = y; o.c.style.opacity = k.toFixed(3); o.c.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`; o.c.style.visibility = k < .01 ? 'hidden' : 'visible'; } }
+  if (o.k === k && o.y === y) continue; o.k = k; o.y = y; o.c.style.opacity = k.toFixed(3); o.c.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; o.c.style.visibility = k < .01 ? 'hidden' : 'visible'; } }
 
 /* ── слова ── */
 const say = $('#say'); say.innerHTML = say.innerHTML.replace(/&nbsp;/g, '\u00a0').split(' ').map(w => `<span class="w">${w}</span>`).join(' '); const words = $$('.w', say);
@@ -241,7 +282,7 @@ const foil = (() => {
     const q2 = (zx * zx + zy * zy) ** 2, ex = 1 - (zx * zx - zy * zy) / q2, ey = 2 * zx * zy / q2, e2 = ex * ex + ey * ey + 1e-4, ux = (wx * ex + wy * ey) / e2, uy = -(wy * ex - wx * ey) / e2;
     return [ux * c + uy * s, -ux * s + uy * c]; };
   const shape = () => { const o = [], c = Math.cos(al), s = Math.sin(al); for (let i = 0; i <= 180; i++) { const t = i / 180 * 2 * Math.PI - be, a = mx + R * Math.cos(t), b = my + R * Math.sin(t), d = a * a + b * b, x = a + a / d, y = b - b / d; o.push([x * c + y * s, -x * s + y * c]); } return o; };
-  const geo = () => { k = size(cv); W = cv.width; H = cv.height; S = port() ? W / 5 : Math.min(W / 7.6, H / 3.9); ox = port() ? W * .5 : W * .67; oy = port() ? H * .50 : H * .53; fa = null; g.fillStyle = '#060A12'; g.fillRect(0, 0, W, H); };
+  const geo = () => { k = size(cv, SMALL ? 1.5 : 1.25); W = cv.width; H = cv.height; S = port() ? W / 5 : Math.min(W / 7.6, H / 3.9); ox = port() ? W * .5 : W * .67; oy = port() ? H * .50 : H * .53; fa = null; g.fillStyle = '#060A12'; g.fillRect(0, 0, W, H); };
   const born = (p, any) => { p.x = (any ? Math.random() * W : -Math.random() * W * .06) ; p.y = Math.random() * H; p.l = 2 + Math.random() * 5; };
   const field = () => { fa = al; const im = fg.createImageData(fw, fh), d = im.data; for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) { const v = vel((i / fw * W - ox) / S, (oy - j / fh * H) / S), q = 4 * (j * fw + i); if (!v) { d[q] = 1; continue; } const cp = 1 - v[0] * v[0] - v[1] * v[1]; if (cp < 0) { const a = 1 - Math.exp(cp * 1.05); d[q] = 236; d[q + 1] = 52; d[q + 2] = 120; d[q + 3] = a * 205; } else { d[q] = 60; d[q + 1] = 92; d[q + 2] = 255; d[q + 3] = cl(cp) * 210; } }
     /* под контуром профиля берём цвет ближайшей клетки потока: край поля не виден */ for (let i = 0; i < fw; i++) for (let j = 1; j < fh; j++) if (d[4 * (j * fw + i)] === 1) { let e = j; while (e < fh && d[4 * (e * fw + i)] === 1) e++; for (let t = j; t < e; t++) { const s = 4 * ((t - j < e - t - 1 ? j - 1 : Math.min(e, fh - 1)) * fw + i), q = 4 * (t * fw + i); for (let z = 0; z < 4; z++) d[q + z] = d[s + z]; } j = e; }
@@ -252,7 +293,7 @@ const foil = (() => {
   return { geo, set: v => { al = v * Math.PI / 180; }, cy: () => 2 * Math.PI * (R / 1.015) * Math.sin(al + be), draw(dt, press, lift, still) {
     if (tr.width !== W || tr.height !== H) { tr.width = W; tr.height = H; P = Array.from({ length: N }, () => { const p = {}; born(p, 1); return p; }); }
     if (fa === null || Math.abs(fa - al) > .002) field();
-    tg.globalCompositeOperation = 'destination-out'; tg.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 5.5)})`; tg.fillRect(0, 0, W, H); tg.globalCompositeOperation = 'source-over'; tg.lineWidth = 1.5 * k; tg.lineCap = 'round';
+    tg.globalCompositeOperation = 'destination-out'; tg.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 5.5)})`; tg.fillRect(0, 0, W, H); tg.globalCompositeOperation = 'source-over'; tg.lineWidth = 1.5 * k;
     const L = [[], [], [], []], U = S * .95; for (const p of P) { const v = vel((p.x - ox) / S, (oy - p.y) / S); p.l -= dt; if (!v || p.x > W + 20 || p.y < -20 || p.y > H + 20 || p.l < 0) { born(p, p.l < 0); continue; } const q = Math.min(3, Math.hypot(v[0], v[1])), m = Math.hypot(v[0], v[1]) || 1, nx = p.x + v[0] / m * q * U * dt, ny = p.y - v[1] / m * q * U * dt; L[q < .8 ? 0 : q < 1.15 ? 1 : q < 1.5 ? 2 : 3].push(p.x, p.y, nx, ny); p.x = nx; p.y = ny; }
     ['#5B6CFF', '#B9C4E6', '#FFB3CE', '#FFFFFF'].forEach((c, i) => { tg.strokeStyle = c; tg.beginPath(); const l = L[i]; for (let j = 0; j < l.length; j += 4) { tg.moveTo(l[j], l[j + 1]); tg.lineTo(l[j + 2], l[j + 3]); } tg.stroke(); });
     g.fillStyle = '#060A12'; g.fillRect(0, 0, W, H); g.globalAlpha = .12 + press * .88; g.imageSmoothingQuality = 'high'; g.drawImage(fld, 0, 0, W, H); g.globalAlpha = .85; g.drawImage(tr, 0, 0); g.globalAlpha = 1;
@@ -287,14 +328,15 @@ $('#qz').addEventListener('click', e => { const b = e.target.closest('button'); 
 const FIT = { reveal: [2.0, .5, .56], cabin: [2.5, .5, .5], explode: [1.06, .5, .50] };
 
 const scene = {
-  s1(p) { const k = RM ? 0 : ss(.06, .42, p); title.style.opacity = RM ? 1 : (1 - ss(.16, .36, p)).toFixed(3); title.style.transform = `translate3d(0,${(k * -VH * .10).toFixed(1)}px,0) scale(${(1 + k * .05).toFixed(4)})`; const f = FIT.reveal; F.reveal.draw(cl(p / .97), [lp(f[0], 1.75, ss(.2, .8, p)), lp(.5, .36, ss(.4, 1, p)), f[2]]); },
+  s1(p, dt, calm) { const k = RM ? 0 : ss(.06, .42, p); title.style.opacity = RM ? 1 : (1 - ss(.16, .36, p)).toFixed(3); title.style.transform = `translate3d(0,${(k * -VH * .10).toFixed(1)}px,0) scale(${(1 + k * .05).toFixed(4)})`; const f = FIT.reveal; F.reveal.draw(cl(p / .97), [lp(f[0], 1.75, ss(.2, .8, p)), lp(.5, .36, ss(.4, 1, p)), f[2]], calm); },
   s2(p) { const q = RM ? 1 : cl((p - .08) / .68) * (words.length + 2); words.forEach((w, i) => { w.style.opacity = lp(.13, 1, ss(0, 2, q - i)).toFixed(3); }); },
   s3(p, dt) { if (!user) al.value = lp(0, 9, ss(.22, .82, p)).toFixed(1); const a = +al.value; foil.set(a); foil.draw(dt, ss(.26, .42, p), ss(.60, .74, p)); const t = num(a) + '°'; if (rA.textContent !== t) { rA.textContent = t; rC.textContent = num(foil.cy(), 2); } const r = ss(.64, .72, p); read.style.opacity = r.toFixed(3); read.style.visibility = r < .02 ? 'hidden' : 'visible'; },
-  s4(p) { const q = cl(p / .88); F.cabin.draw(q, [lp(2.2, 1.9, q), lp(.42, .5, ss(.1, .6, q)), lp(.52, .5, q)]); veil.style.opacity = (ss(.675, .74, q) * (1 - ss(.745, .83, q))).toFixed(3); veil.parentNode.style.setProperty('--sh', ss(.74, .9, q).toFixed(3)); sky.style.opacity = (1 - ss(.72, .76, q)).toFixed(3); },
-  s5(p) { const q = RM ? 1 : p < .74 ? ss(.10, .60, p) * .999 : 1 - ss(.80, .97, p); F.explode.draw(q, [...FIT.explode, (1 - ss(0, .5, q)) * .09]); const b = F.explode.box; if (!b) return; const o = ss(.88, .99, q); lbs.forEach((l, i) => { const k = ss(i * .05, .5 + i * .07, o); l.style.opacity = k.toFixed(3); l.style.transform = `translate3d(${Math.max(14, Math.min((b[0] + b[2] * +l.dataset.x) * VW, VW - (l.w = l.w || l.offsetWidth) - 10)).toFixed(1)}px,${((b[1] + b[3] * +l.dataset.y) * VH + (1 - k) * 14).toFixed(1)}px,0)`; }); },
+  s4(p, dt, calm) { const q = cl(p / .88); F.cabin.draw(q, [lp(2.2, 1.9, q), lp(.42, .5, ss(.1, .6, q)), lp(.52, .5, q)], calm); veil.style.opacity = (ss(.675, .74, q) * (1 - ss(.745, .83, q))).toFixed(3); veil.parentNode.style.setProperty('--sh', ss(.74, .9, q).toFixed(3)); sky.style.opacity = (1 - ss(.72, .76, q)).toFixed(3); },
+  s5(p, dt, calm) { const q = RM ? 1 : p < .74 ? ss(.10, .60, p) * .999 : 1 - ss(.80, .97, p); F.explode.draw(q, [...FIT.explode, (1 - ss(0, .5, q)) * .09], calm); const b = F.explode.box; if (!b) return; const o = ss(.88, .99, q); lbs.forEach((l, i) => { const k = ss(i * .05, .5 + i * .07, o); l.style.opacity = k.toFixed(3); l.style.transform = `translate3d(${Math.max(14, Math.min((b[0] + b[2] * +l.dataset.x) * VW, VW - (l.w = l.w || l.offsetWidth) - 10)).toFixed(1)}px,${((b[1] + b[3] * +l.dataset.y) * VH + (1 - k) * 14).toFixed(1)}px,0)`; }); },
   s6(p) { clouds.style.transform = `translate3d(0,${lp(4, -4, p).toFixed(3)}%,0) scale(${lp(1.02, 1.2, p).toFixed(4)})`; const e = p; plane.style.transform = `translate3d(${lp(-60, -28, e).toFixed(3)}%,${lp(-56, -96, e).toFixed(3)}%,0) scale(${lp(1.1, .66, e).toFixed(4)}) rotate(${lp(3, -4, e).toFixed(2)}deg)`; const f = RM ? 0 : Math.max(...[[.30, 58], [.335, 62], [.62, 34]].map(([t, x]) => { const k = p > t ? Math.exp(-(p - t) * 55) * ss(t, t + .004, p) : 0; if (k > .3) flash.style.setProperty('--fx', x + '%'); return k; })); flash.style.opacity = (f * .8).toFixed(3); },
   s7(p) { nav.load(); nav.draw(p); }
 };
+const SC = { s1: p => p / .97, s4: p => p / .88, s5: p => p ? 0 : 0 };
 const LIVE = new Set(['s3', 's7']);
 
 /* ── цикл: рисуем, только пока что-то меняется ── */
@@ -303,20 +345,26 @@ function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } }
 const near = (r, k) => r.top < VH * (1 + k) && r.bottom > -VH * k;
 function tick(now) {
   raf = 0; const dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now; let more = false;
-  for (const s of secs) { const r = s.el.getBoundingClientRect(); const fr = s.id === 's1' ? F.reveal : s.id === 's4' ? F.cabin : s.id === 's5' ? F.explode : null; if (fr && near(r, 2.5)) fr.start(); if (!near(r, 0)) { s.p = -1; continue; }
-    const t = RM ? +s.el.dataset.rm : cl(-r.top / Math.max(1, r.height - VH)); if (s.p < 0) s.p = t; const d = t - s.p; s.p = Math.abs(d) < .0004 ? t : s.p + d * (1 - Math.exp(-dt * 11)); if (s.p !== t) more = true;
-    if (LIVE.has(s.id) && !RM) more = true; caps(s, s.p); scene[s.id](s.p, dt); }
-  for (const b of bxs) { const r = b.getBoundingClientRect(); if (!near(r, .2) || RM) continue; const q = out(cl((VH * 1.02 - (r.top - (b.ty || 0))) / (VH * .55))); b.ty = (1 - q) * 90; b.style.transform = q >= 1 ? 'none' : `translate3d(0,${b.ty.toFixed(1)}px,0) scale(${lp(.94, 1, q).toFixed(4)})`; b.style.opacity = lp(.2, 1, q).toFixed(3); }
-  { const r = fin.getBoundingClientRect(); if (near(r, 0)) flogo.style.setProperty('--k', RM ? 1 : ss(.15, .95, 1 - r.top / VH).toFixed(3)); }
+  const y = scrollY;
+  for (const s of secs) { const top = s.top - y, r = { top, bottom: top + s.h }, fr = s.fr; if (fr) { if (near(r, 2.5)) fr.start(); if (!near(r, 1.2)) fr.cool && fr.cool(); } if (!near(r, 0)) { if (fr && fr.warm && near(r, 1)) fr.warm(SC[s.id](top > 0 ? 0 : 1)); s.p = -1; continue; }
+    const t = RM ? +s.el.dataset.rm : cl(-top / Math.max(1, s.h - VH)); if (s.p < 0) { s.p = t; s.v = 0; s.calm = 1; }
+    /* пружина без перелёта: скорость меняется без скачков даже от колеса мыши */
+    { const w = 2 / .15, x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), c = s.p - t, q = (s.v + w * c) * dt; s.v = (s.v - w * q) * e; s.p = t + (c + q) * e; }
+    if (Math.abs(s.p - t) < .00004 && Math.abs(s.v) < .0006) { s.p = t; s.v = 0; if (s.calm < 1) { s.calm = Math.min(1, s.calm + dt * 5); more = true; } } else { s.calm = Math.max(0, s.calm - dt * 12); more = true; }
+    if (LIVE.has(s.id) && !RM) more = true; caps(s, s.p); scene[s.id](s.p, dt, ss(0, 1, s.calm)); if (fr && fr.miss && fr.h) more = true; }
+  for (const b of bxs) { const r = { top: b.top - y, bottom: b.top - y + b.hh }; if (!near(r, .2) || RM) continue; const q = out(cl((VH * 1.02 - r.top) / (VH * .55)));  if (b.q === q) continue; b.q = q; b.ty = (1 - q) * 90; b.style.transform = q >= 1 ? 'none' : `translate3d(0,${b.ty.toFixed(1)}px,0) scale(${lp(.94, 1, q).toFixed(4)})`; b.style.opacity = lp(.2, 1, q).toFixed(3); }
+  { const r = { top: fin.top - y, bottom: fin.top - y + VH }; if (near(r, 0)) flogo.style.setProperty('--k', RM ? 1 : ss(.15, .95, 1 - r.top / VH).toFixed(3)); }
   if (more && !document.hidden) { raf = requestAnimationFrame(tick); } else last = 0;
 }
 addEventListener('scroll', () => { const y = scrollY, h = y > VH * .6 && y > ly; if (Math.abs(y - ly) > 6) { if (h !== hid) { hid = h; top_.classList.toggle('up', h); } ly = y; } wake(); }, { passive: true });
-const geo = () => { VW = document.documentElement.clientWidth; VH = $('#s1 .st').clientHeight; Object.values(F).forEach(f => size(f.cv)); foil.geo(); nav.geo(); wake(); };
+const meas = () => { const y = scrollY, at = e => { let t = 0; while (e) { t += e.offsetTop; e = e.offsetParent; } return t; }; for (const s of secs) { s.top = at(s.el); s.h = s.el.offsetHeight; s.fr = s.id === 's1' ? F.reveal : s.id === 's4' ? F.cabin : s.id === 's5' ? F.explode : null; } for (const b of bxs) { b.top = at(b); b.hh = b.offsetHeight; } fin.top = at(fin); };
+const geo = () => { VW = document.documentElement.clientWidth; VH = $('#s1 .st').clientHeight; Object.values(F).forEach(f => size(f.cv)); foil.geo(); nav.geo(); meas(); for (const f of Object.values(F)) f.key = ''; wake(); };
+new ResizeObserver(() => { meas(); wake(); }).observe(document.body);
 let gw = 0; addEventListener('resize', () => { if (SMALL && innerWidth === gw) return; gw = innerWidth; geo(); }); document.addEventListener('visibilitychange', wake);
-geo(); document.fonts && document.fonts.ready.then(wake);
+geo(); document.fonts && document.fonts.ready.then(() => { meas(); wake(); });
 /* следующие сцены грузятся заранее, по очереди: к быстрой прокрутке всё уже готово */
-const rest = () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); nav.load(); };
-if (!(navigator.connection && navigator.connection.saveData)) { F.reveal.next = () => { rest(); F.cabin.start(); if (F.cabin.end === 6) F.explode.start(); }; F.cabin.next = () => F.explode.start(); }
+const rest = () => { $$('img[loading=lazy]').forEach(i => { i.loading = 'eager'; i.decode && i.decode().catch(() => {}); }); const c = new Image(); c.src = 'f/clouds.webp'; c.decode && c.decode().catch(() => {}); nav.load(); };
+if (!(navigator.connection && navigator.connection.saveData)) { F.reveal.next = () => { rest(); F.cabin.start(); }; if (!GPU) F.reveal.next = (f => () => { f(); if (F.cabin.end === 6) F.explode.start(); })(F.reveal.next); F.cabin.next = () => F.explode.start(); }
 window.__fp = { F, secs };
 })();
 
